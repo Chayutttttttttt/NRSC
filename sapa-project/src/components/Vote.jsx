@@ -1,9 +1,9 @@
 import { Lock, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAuth } from "./Context";
-import { useNavigate } from "react-router-dom";
-import { PARTIES } from "../data/parties";
+import { getVoteResults } from "../utils/voteResults";
 import '../app.css';
+
+const electionTime = Date.parse('2027-02-20T16:20:00+07:00');
 
 function AnimatedCounter({ finalValue, duration = 1000 }) {
     const [displayValue, setDisplayValue] = useState(0);
@@ -32,46 +32,47 @@ function AnimatedCounter({ finalValue, duration = 1000 }) {
 }
 
 export default function Vote() {
-    const { user } = useAuth();
-    const navigate = useNavigate();
     const [isElectionDay, setIsElectionDay] = useState(false);
     const [timeLeft, setTimeLeft] = useState("");
-    const [parties, setParties] = useState([]);
-    const [loading,setLoading] = useState(false);
+    const [results, setResults] = useState(null);
+    const [hasError, setHasError] = useState(false);
     const allStudents = 2945;
 
     useEffect(() => {
-        const URL = import.meta.env.VITE_API_URL;
+        const url = import.meta.env.VITE_API_URL;
+        const controller = new AbortController();
+        const { signal } = controller;
+        let pending = false;
         const fetchVotes = async () => {
+            if (pending) return;
+            pending = true;
             try {
-                setLoading(true);
-                const response = await fetch(URL);
-                
-                if (!response.ok) {
-                throw new Error('Network response was not ok');
-                }
+                if (!url) throw new Error("Missing vote API URL");
+                const response = await fetch(url, { signal });
+                if (!response.ok) throw new Error("Vote request failed");
 
                 const result = await response.json();
-                if (result && result.summary && result.summary.candidates) {
-                    setParties(result.summary);
-                }
-            } catch (err) {
-                setError(err.message);
+                if (signal.aborted) return;
+                setResults(getVoteResults(result?.summary));
+                setHasError(false);
+            } catch {
+                if (!signal.aborted) setHasError(true);
             } finally {
-                setLoading(false);
-            };
+                pending = false;
+            }
         };
         fetchVotes();
-        const interval = setInterval(fetchVotes,300000);
-        return () => clearInterval(interval);
-        }, []);
-
-    const electionDate = new Date('2027-02-20T16:20:00+07:00');
+        const interval = setInterval(fetchVotes, 300000);
+        return () => {
+            clearInterval(interval);
+            controller.abort();
+        };
+    }, []);
 
     useEffect(() => {
         const timer = setInterval(() => {
             const now = new Date();
-            const difference = electionDate - now;
+            const difference = electionTime - now;
 
             if (difference <= 0) {
                 setIsElectionDay(true);
@@ -90,37 +91,12 @@ export default function Vote() {
     }, []);
 
     
-    if (loading) return <div className="max-w-xl mx-auto px-6 pt-32 text-center text-slate-400 font-bold animate-pulse"> กำลังโหลดเนื้อหา...</div>;
-    
-    const candidates = parties?.candidates || [];
-    const noVoteCount = parties?.noVote || 0;
+    if (isElectionDay && hasError) {
+        return <div role="alert" className="max-w-xl mx-auto px-6 pt-32 text-center text-slate-600">โหลดผลการเลือกตั้งไม่ได้ ระบบจะลองใหม่ใน 5 นาที</div>;
+    }
+    if (isElectionDay && !results) return <div className="max-w-xl mx-auto px-6 pt-32 text-center text-slate-400 font-bold animate-pulse"> กำลังโหลดเนื้อหา...</div>;
 
-    const mappedParties = candidates.map(apiItem => {
-        // ค้นหาข้อมูลที่ id ตรงกันในไฟล์ data/parties.js
-        const staticData = PARTIES.find(p => String(p.id) === String(apiItem.tag));
-
-        return {
-            ...apiItem,
-            name: staticData.name || "Unknown",
-            party: staticData.shortName || "No Party",
-            color: staticData.icon  || '#cbd5e1',
-            image: staticData.img,
-        };
-    });
-
-        mappedParties.push({
-        candidateID: "NO_VOTE",
-        tag: "N/A",
-        votes: noVoteCount, // ใช้ค่า noVote จาก API
-        name: "ไม่ประสงค์ลงคะแนน",
-        party: "",
-        color: "#94a3b8", // สีเทาสำหรับ No Vote
-        img: "" // ใส่ไอคอนเฉพาะ (ถ้ามี)
-    });
-
-    // คำนวณยอดรวม: คะแนนผู้สมัครทุกคนรวมกัน + คะแนน No Vote
-    const totalVotes = candidates.reduce((sum, p) => sum + (p.votes || 0), 0) + noVoteCount;
-    
+    const { mappedParties, totalVotes = 0 } = results ?? {};
     const turnoutPercentage = allStudents > 0 ? (totalVotes / allStudents) * 100 : 0;
 
     return (
@@ -153,7 +129,7 @@ export default function Vote() {
                         `}
                         </style>
                         <div className="w-full h-10 rounded-2xl flex shadow-inner p-1 gap-1">
-                            {mappedParties?.sort((a,b) => b.votes - a.votes).map((p) => {
+                            {mappedParties.map((p) => {
                                 const voteShare = totalVotes > 0 ? (p.votes / totalVotes) * 100 : 0;
                                 if (voteShare === 0) return null;
                                 return (
@@ -251,10 +227,10 @@ export default function Vote() {
                     </div>
 
                     <div className="grid gap-4">
-                        {mappedParties?.map((p) => {
+                        {mappedParties.map((p) => {
                             return (
                                 <div key={p.tag} className=" flex items-center gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
-                                    {p.candidateID !== "NO_VOTE" && (
+                                    {p.image && (
                                         <div className="relative">
                                             <div className="w-14 h-14 rounded-full border-2 p-0.5" style={{ borderColor: `${p.color}40` }}>
                                                 <img src={p.image} alt={p.name} className="w-full h-full rounded-full object-cover bg-white" />

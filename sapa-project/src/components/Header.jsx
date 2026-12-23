@@ -1,4 +1,4 @@
-import { useAuth } from "./Context.jsx";
+import { useAuth } from "./Context.js";
 import { UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Login } from "./Login.jsx";

@@ -8,37 +8,42 @@ import { ImagePlus, X, Send, ChevronLeft, Loader2 } from "lucide-react";
 
 export default function PartyCreatePosts({ PARTIES }) {
     const { id } = useParams();
+    return <PartyPostForm key={id} id={id} PARTIES={PARTIES} />;
+}
+
+function PartyPostForm({ id, PARTIES }) {
     const navigate = useNavigate();
-    const [party,setParty] = useState([]);
-
-    useEffect(() => {
-        if (!id) return;
-        const fetchParty = async () => {
-            try {
-                const docRef = doc(db, "parties", id);
-                const docSnap = await getDoc(docRef);
-                if (docSnap.exists()) {
-                setParty({ id: docSnap.id, ...docSnap.data() });
-                } else {
-                console.log("ไม่พบข้อมูลพรรคนี้ในระบบ");
-                setParty(null);
-                }
-            } catch (error) {
-                console.error("Error fetching party:", error);
-            }
-        };
-        fetchParty();
-    }, [id]);
-    
-    if (!party) return <div>กำลังโหลดข้อมูลพรรค...</div>;
-
-    const currentParty = PARTIES.find(p => p.id === party.UID);
+    const [party, setParty] = useState(undefined);
     const [content, setContent] = useState("");
     const [description, setDescription] = useState("");
     const [hasImage, setHasImage] = useState(false);
     const [imgFile, setImgFile] = useState(null);
     const [imgPreview, setImgPreview] = useState(null);
     const [isUploading, setIsUploading] = useState(false);
+
+    useEffect(() => {
+        if (!id) return;
+        let cancelled = false;
+        const fetchParty = async () => {
+            try {
+                const docSnap = await getDoc(doc(db, "parties", id));
+                if (!cancelled) {
+                    setParty(docSnap.exists() ? { ...docSnap.data(), id: docSnap.id } : null);
+                }
+            } catch (error) {
+                console.error("Error fetching party:", error);
+                if (!cancelled) setParty(null);
+            }
+        };
+        fetchParty();
+        return () => { cancelled = true; };
+    }, [id]);
+
+    if (party === undefined) {
+        return <div>กำลังโหลดข้อมูลพรรค...</div>;
+    }
+    const currentParty = party && PARTIES.find(p => p.id === party.UID);
+    if (!currentParty) return <div>ไม่พบข้อมูลพรรคหรือไม่สามารถโหลดข้อมูลได้</div>;
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
@@ -110,8 +115,6 @@ export default function PartyCreatePosts({ PARTIES }) {
             setIsUploading(false);
         }
     };
-
-    if (!currentParty) return null;
 
     return (
         <div className="animate-fade-up min-h-screen bg-slate-50 pb-28 pt-8 px-6">

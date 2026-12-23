@@ -1,41 +1,39 @@
-import { useEffect, useState } from "react";
-import { useParams, useNavigate, replace } from "react-router-dom";
-import { LayoutDashboard, PenLine, Bell, LogOut,Loader2 } from "lucide-react";
+import { useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { LayoutDashboard, PenLine, Bell, LogOut, Loader2 } from "lucide-react";
+
+import { readPartyId } from "../../utils/partySession";
+
+function clearPartySession() {
+  localStorage.removeItem('isPartyLoggedIn');
+  localStorage.removeItem('partyData');
+}
 
 export default function PartyHome() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [partyData, setPartyData] = useState(null);
+  const isLoggedIn = Boolean(id) && readPartyId(localStorage) === id;
 
   useEffect(() => {
-    const isLoggedIn = localStorage.getItem('isPartyLoggedIn');
-    const storedData = JSON.parse(localStorage.getItem('partyData') || '{}');
-
-    if (isLoggedIn !== 'true' || !storedData.id || storedData.id !== id) {
-      localStorage.removeItem('isPartyLoggedIn');
-      localStorage.removeItem('partyData');
-      
+    if (!isLoggedIn) {
+      clearPartySession();
       navigate('/partyLogin', { replace: true });
-      return;
     }
-
-    setPartyData(storedData);
-  }, [id, navigate]);
+  }, [isLoggedIn, navigate]);
 
   const handleLogout = () => {
-    localStorage.removeItem('isPartyLoggedIn');
-    localStorage.removeItem('partyData');
+    clearPartySession();
     navigate('/');
+  };
 
-  if (!partyData) {
+  if (!isLoggedIn) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
       </div>
     );
   }
-  
-  };
+
   return (
     <div className="animate-fade-up min-h-[90vh] flex flex-col items-center justify-center text-center px-6 ">
       <div className="w-75 md:w-200 rounded-2xl  bg-white border-b border-slate-200 px-6 py-8">

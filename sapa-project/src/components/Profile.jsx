@@ -13,37 +13,37 @@ export default function Profile() {
 
   const party = PARTIES.find((p) => p.id === id);
   
-  const [posts, setPosts] = useState([]);
+  const [result, setResult] = useState(null);
   const [profileTab, setProfileTab] = useState("policies");
-  const [loadingPosts, setLoadingPosts] = useState(false);
-
-  const getPostsByPartyID = async (partyID) => {
-    setLoadingPosts(true);
-    try {
-      const postsQuery = query(
-        collection(db, "posts"),
-        where("partyID", "==", partyID),
-        orderBy("date", "desc"),
-        limit(20)
-      );
-      const querySnapshot = await getDocs(postsQuery);
-      const data = querySnapshot.docs.map(doc => ({ 
-        ...doc.data(), 
-        id: doc.id 
-      }));
-      setPosts(data);
-    } catch (error) {
-      console.error("Error fetching party posts:", error);
-    } finally {
-      setLoadingPosts(false);
-    }
-  };
+  const loadingPosts = !result || result.partyID !== id;
+  const posts = loadingPosts ? [] : result.posts;
 
   useEffect(() => {
-    if (party) {
-      getPostsByPartyID(party.id);
+    if (!party) return;
+    let cancelled = false;
+
+    async function fetchPosts() {
+      try {
+        const postsQuery = query(
+          collection(db, "posts"),
+          where("partyID", "==", party.id),
+          orderBy("date", "desc"),
+          limit(20)
+        );
+        const snapshot = await getDocs(postsQuery);
+        if (cancelled) return;
+        const posts = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+        setResult({ partyID: party.id, posts });
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error fetching party posts:", error);
+        setResult({ partyID: party.id, posts: [] });
+      }
     }
-  }, [id, party]);
+
+    fetchPosts();
+    return () => { cancelled = true; };
+  }, [party]);
 
   if (!party) {
     return (

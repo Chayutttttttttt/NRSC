@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { AuthProvider } from "./components/Context.jsx";
+import { AuthProvider } from "./components/AuthProvider.jsx";
 import { PARTIES } from "./data/parties";
 import "./app.css";
 
