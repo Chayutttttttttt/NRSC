@@ -36,6 +36,10 @@ jobs:
             VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
             VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
             VITE_API_URL: ${{ secrets.VOTE_API_URL }}
+      - name: Verify home page in Chrome
+        working-directory: sapa-project
+        run: npm run check:home
+
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

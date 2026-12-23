@@ -258,11 +258,12 @@ npm run dev
 | `npm run dev` | เริ่ม Vite development server |
 | `npm run lint` | ตรวจ JavaScript/JSX ด้วย ESLint |
 | `npm test` | ทดสอบการรวมคะแนนและการกู้คืน session พรรคแบบออฟไลน์ |
+| `npm run check:home` | หลัง build ด้วยค่า Firebase ให้ตรวจหน้าแรกใน Chrome โดยปิดคำขอภายนอก ใช้ `CHROME_PATH` เพื่อระบุไฟล์ Chromium ได้ |
 | `npm run analyze` | สร้าง production bundle พร้อมรายงานขนาดไฟล์ |
 | `npm run build` | สร้าง production bundle ใน `sapa-project/dist/` |
 | `npm run preview` | เปิดดู production build ในเครื่อง หลังสั่ง build แล้ว |
 
-ใช้ `npm run analyze` เพื่อสร้างหรือเขียนทับ `sapa-project/stats.html` ส่วน `npm run build` จะแยก React, Firebase และ Firestore เป็นคนละ chunk โดยไม่แก้ไขรายงาน
+ใช้ `npm run analyze` เพื่อสร้างหรือเขียนทับ `sapa-project/stats.html` ส่วน `npm run build` ให้ Vite จัดการแบ่งไฟล์อัตโนมัติ โดยไม่แก้ไขรายงาน
 
 ชุดทดสอบยังไม่ครอบคลุม Firebase ควรลองเข้าสู่ระบบ เปิดโพสต์ แสดงความคิดเห็น และสร้างโพสต์พร้อมภาพในโปรเจกต์ทดสอบ
 

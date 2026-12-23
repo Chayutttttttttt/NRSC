@@ -15,17 +15,4 @@ export default defineConfig(({ mode }) => ({
       brotliSize: true,
     }),
   ],
-  build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'firestore', test: /node_modules[\\/]@firebase[\\/]firestore[\\/]/, priority: 10, includeDependenciesRecursively: false },
-            { name: 'firebase', test: /node_modules[\\/]@?firebase[\\/]/ },
-            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-          ],
-        },
-      },
-    },
-  },
 }))
