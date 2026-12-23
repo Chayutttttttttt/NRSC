@@ -24,8 +24,12 @@ const HEART_SIZES = [
 
 export default function Topic() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
+  return <TopicContent key={JSON.stringify([id, user?.uid])} id={id} user={user} />;
+}
+
+function TopicContent({ id, user }) {
+  const navigate = useNavigate();
 
   const [topic, setTopic] = useState(null);
   const [userRating, setUserRating] = useState(0);
@@ -35,7 +39,6 @@ export default function Topic() {
   // Fetch topic data from Firebase
   useEffect(() => {
     if (!id) return;
-    setIsLoading(true);
     const topicRef = doc(db, "learn", id);
     const unsubscribe = onSnapshot(
       topicRef,
@@ -57,10 +60,7 @@ export default function Topic() {
 
   // Fetch user's rating for this topic
   useEffect(() => {
-    if (!user || !id) {
-      setUserRating(0);
-      return;
-    }
+    if (!user || !id) return;
     const ratingRef = doc(db, "accounts", user.uid, "topicRatings", id);
     const unsubscribe = onSnapshot(
       ratingRef,

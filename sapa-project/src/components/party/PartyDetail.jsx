@@ -51,7 +51,8 @@ export default function PartyDatail({PARTIES}) {
                 } else {
                     setPost(null);
                 }
-            } catch {
+            } catch (error) {
+                setPost(null);
                 console.error("Error fetching single post: ", error);
             } finally {
                 setLoading(false);
@@ -84,8 +85,12 @@ export default function PartyDatail({PARTIES}) {
       };
     
     
-    if (loading || !party || !post) {
+    if (loading || !party) {
         return <div className="p-10 text-center">กำลังโหลดข้อมูล...</div>;
+    }
+
+    if (!post) {
+        return <div className="p-10 text-center">ไม่พบโพสต์หรือไม่สามารถโหลดโพสต์ได้</div>;
     }
 
     if (!currentParty) {

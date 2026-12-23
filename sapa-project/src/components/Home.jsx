@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { href, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PARTIES } from "../data/parties";
 import { formatDate } from "../utils/formatDate";
 import { Heart, MessageCircleQuestion,MoveLeft } from "lucide-react";

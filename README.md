@@ -50,13 +50,13 @@
 
 | ส่วน | เทคโนโลยี |
 | --- | --- |
-| UI | React / React DOM `^19.2.0`, JavaScript และ JSX |
-| Build และ dev server | Vite `^7.2.4`, React Compiler ผ่าน Babel plugin |
-| Routing | React Router DOM `^7.12.0` และ `BrowserRouter` |
-| Styling | Tailwind CSS `^4.1.18` ผ่าน Vite plugin และ CSS ของโปรเจกต์ |
-| Backend services | Firebase SDK `^12.8.0`: Authentication, Cloud Firestore, Storage |
+| UI | React / React DOM `^19.3.1`, JavaScript และ JSX |
+| Build และ dev server | Vite `^8.4.5`, React Compiler ผ่าน Babel plugin |
+| Routing | React Router DOM `^7.18.8` และ `BrowserRouter` |
+| Styling | Tailwind CSS `^4.3.5` ผ่าน Vite plugin และ CSS ของโปรเจกต์ |
+| Backend services | Firebase SDK `^13.5.1`: Authentication, Cloud Firestore, Storage |
 | ไอคอนและกล่องแจ้งเตือน | Lucide React, React Icons, SweetAlert2 |
-| ตรวจโค้ด | ESLint 9, React Hooks และ React Refresh plugins |
+| ตรวจโค้ด | ESLint 10, React Hooks และ React Refresh plugins |
 | วิเคราะห์ bundle | `rollup-plugin-visualizer` |
 | Hosting / CI | Firebase Hosting และ GitHub Actions |
 
@@ -88,13 +88,13 @@ Browser → React SPA
     ├── tailwind.config.js
     ├── firebase.json                     # Hosting, cache headers, SPA rewrite
     ├── .firebaserc                       # Firebase project alias
-    ├── stats.html                        # รายงาน bundle ที่ build สร้าง/เขียนทับ
+    ├── stats.html                        # รายงาน bundle จาก npm run analyze
     └── src/
         ├── main.jsx                      # React root และ BrowserRouter
         ├── App.jsx                       # Routes และ layout
         ├── index.css / app.css
         ├── components/
-        │   ├── Context.jsx / Login.jsx    # Auth context และการเข้าสู่ระบบ
+        │   ├── Context.js / AuthProvider.jsx    # Auth context และการเข้าสู่ระบบ
         │   ├── Header.jsx / Navbar.jsx / Footer.jsx
         │   ├── Home.jsx / Detail.jsx      # ฟีดและรายละเอียดโพสต์
         │   ├── Parties.jsx / Profile.jsx  # รายการและโปรไฟล์พรรค
@@ -122,7 +122,7 @@ Browser → React SPA
 ### สิ่งที่ต้องเตรียม
 
 - Git และ npm
-- Node.js ที่ตรงกับ `engines` ของ Vite ใน lockfile: `^20.19.0 || >=22.12.0`
+- แนะนำ Node.js 24 ให้ตรงกับ GitHub Actions
 - Firebase project ที่เปิด Authentication, Firestore และ Storage ตามฟีเจอร์ที่จะใช้
 - URL ของ API ผลเลือกตั้งสำหรับแท็บผลเลือกตั้ง
 
@@ -177,7 +177,7 @@ npm run dev
 
 ยังไม่มี seed script หรือข้อมูลส่งออกของฐานข้อมูล ต้องเตรียมข้อมูลเริ่มต้นเองผ่านเครื่องมือจัดการ Firebase สำหรับบทเรียนควรมี `tag` เป็น array เสมอ แม้จะเป็น `[]` และใช้ Firestore Timestamp สำหรับวันที่
 
-**ข้อจำกัดของ Party Login:** โค้ดปัจจุบัน query ฟิลด์ `name` และ `password` จาก Firestore โดยตรง แล้วเก็บข้อมูลพรรคใน `localStorage` วิธีนี้ไม่ได้สร้าง Firebase Auth session ของตัวแทนพรรค และ `localStorage` ไม่ใช่หลักฐานสิทธิ์ที่เชื่อถือได้ การใช้ระบบหลังบ้านจริงจึงต้องปรับการยืนยันตัวตนและการตรวจสิทธิ์ให้ทำงานร่วมกับ Security Rules ไม่ควรแก้ปัญหาด้วยการเปิดสิทธิ์เขียนฐานข้อมูลให้ทุกคน
+**ข้อจำกัดของ Party Login:** โค้ดปัจจุบัน query ฟิลด์ `name` และ `password` จาก Firestore โดยตรง แล้วเก็บเฉพาะ document ID และสถานะล็อกอินใน `localStorage` วิธีนี้ไม่ได้สร้าง Firebase Auth session ของตัวแทนพรรค และ `localStorage` ไม่ใช่หลักฐานสิทธิ์ที่เชื่อถือได้ การใช้ระบบหลังบ้านจริงจึงต้องปรับการยืนยันตัวตนและการตรวจสิทธิ์ให้ทำงานร่วมกับ Security Rules ไม่ควรแก้ปัญหาด้วยการเปิดสิทธิ์เขียนฐานข้อมูลให้ทุกคน
 
 <a id="data"></a>
 ## โครงสร้างข้อมูล
@@ -220,7 +220,7 @@ npm run dev
 ```
 
 - `tag` ต้องตรงกับ `PARTIES[].id` เพราะหน้าเว็บนำไปค้นหาชื่อ สี และภาพพรรค
-- `votes` และ `noVote` ควรเป็นตัวเลข ผลรวมที่หน้าเว็บคำนวณคือคะแนนผู้สมัครทั้งหมดรวมกับ `noVote`
+- `votes` และ `noVote` รับจำนวนเต็มไม่ติดลบหรือข้อความตัวเลข หากไม่มี `noVote` จะนับเป็น 0 หากพบรหัสพรรคซ้ำ รหัสที่ไม่รู้จัก หรือคะแนนไม่ถูกต้อง ระบบจะแจ้งข้อผิดพลาดหลังปลดล็อกและลองโหลดใหม่ทุก 5 นาที
 - ฐานจำนวนผู้มีสิทธิ์ที่โค้ดใช้คำนวณเปอร์เซ็นต์กำหนดไว้เป็น `allStudents = 2945`
 - เวลาปลดล็อกแสดงผลกำหนดไว้เป็น `2027-02-20T16:20:00+07:00` ก่อนถึงเวลาจะแสดงการนับถอยหลัง โดยโค้ดยังเรียก API อยู่
 
@@ -257,12 +257,15 @@ npm run dev
 | `npm ci` | ติดตั้ง dependencies ตาม lockfile |
 | `npm run dev` | เริ่ม Vite development server |
 | `npm run lint` | ตรวจ JavaScript/JSX ด้วย ESLint |
+| `npm test` | ทดสอบการรวมคะแนนและการกู้คืน session พรรคแบบออฟไลน์ |
+| `npm run check:home` | หลัง build ด้วยค่า Firebase ให้ตรวจหน้าแรกใน Chrome โดยปิดคำขอภายนอก ใช้ `CHROME_PATH` เพื่อระบุไฟล์ Chromium ได้ |
+| `npm run analyze` | สร้าง production bundle พร้อมรายงานขนาดไฟล์ |
 | `npm run build` | สร้าง production bundle ใน `sapa-project/dist/` |
 | `npm run preview` | เปิดดู production build ในเครื่อง หลังสั่ง build แล้ว |
 
-Build ยังสร้าง/เขียนทับ `sapa-project/stats.html` เพื่อวิเคราะห์ขนาด bundle โดย visualizer ตั้ง `open: true` ไว้ จึงอาจพยายามเปิดรายงานในเบราว์เซอร์ `vite.config.js` กำหนดการแยก chunk ของ Firebase และ React เพิ่มเติมด้วย
+ใช้ `npm run analyze` เพื่อสร้างหรือเขียนทับ `sapa-project/stats.html` ส่วน `npm run build` ให้ Vite จัดการแบ่งไฟล์อัตโนมัติ โดยไม่แก้ไขรายงาน
 
-Repository ยังไม่มี test script หรือชุดทดสอบอัตโนมัติ และ workflow ปัจจุบันไม่ได้เรียก lint ก่อน deploy การตรวจแก้ฟีเจอร์ควรรัน lint/build และลอง flow ที่เกี่ยวข้องด้วย Firebase สำหรับทดสอบ เช่น เข้าสู่ระบบ → เปิดโพสต์ → ถูกใจ/แสดงความคิดเห็น หรือสร้างโพสต์พร้อมภาพ → ตรวจรายการโพสต์
+ชุดทดสอบยังไม่ครอบคลุม Firebase ควรลองเข้าสู่ระบบ เปิดโพสต์ แสดงความคิดเห็น และสร้างโพสต์พร้อมภาพในโปรเจกต์ทดสอบ
 
 <a id="deployment"></a>
 ## การเผยแพร่
@@ -307,7 +310,7 @@ GitHub Actions secrets ที่ workflow อ้างอิง:
 | `VOTE_API_URL` | ส่งเข้า build ในชื่อตัวแปร `VITE_API_URL` |
 | `FIREBASE_SERVICE_ACCOUNT_SAPA_NR` | Service account สำหรับ deploy ผ่าน Firebase Hosting action |
 
-`GITHUB_TOKEN` ใช้ token ที่ GitHub Actions จัดให้ Workflow ทั้งสองใช้ `npm install` และยังไม่ได้กำหนด Node.js ผ่าน `actions/setup-node` จึงควรตรวจเวอร์ชัน Node ของ runner เมื่อพบปัญหา build
+GitHub Actions จัดเตรียม `GITHUB_TOKEN` ให้ ทั้งสอง workflow ใช้ Node.js 24 และรัน `npm ci`, `npm run lint`, `npm test` และ `npm run build` ก่อน deploy
 
 <a id="maintenance"></a>
 ## การปรับแต่งและข้อจำกัด
@@ -329,8 +332,6 @@ GitHub Actions secrets ที่ workflow อ้างอิง:
 - การกันโหวตซ้ำตรวจจาก Firestore และค่า `voted` ใน `localStorage` แต่ค่าในเครื่องไม่ได้แยกตามบัญชีหรือกิจกรรม และการเขียนคะแนนไม่ได้ใช้ transaction จึงไม่ใช่การรับประกันหนึ่งคนหนึ่งสิทธิ์จากฝั่งเซิร์ฟเวอร์
 - การบันทึกถูกใจ/คะแนนหัวใจและการอัปเดตตัวนับเป็นคนละคำสั่ง หากบางคำสั่งล้มเหลว ตัวนับอาจไม่ตรงกับรายการของผู้ใช้
 - Party Login ยังใช้รหัสผ่านในเอกสาร Firestore และข้อมูลใน `localStorage` ตามที่อธิบายในส่วน Firebase เส้นทางย่อยหลังบ้านยังไม่ได้มี route guard ร่วมกัน
-- การกลับเข้า Party Login เมื่อมีข้อมูลเดิมใช้ `party.UID` ใน URL แต่หน้า dashboard ตรวจเทียบกับ document ID (`party.id`) จึงอาจเปลี่ยนหน้าไม่ถูกต้องหากสองค่านี้ต่างกัน
-- `Vote.jsx` เรียก `setError` ที่ยังไม่ได้ประกาศเมื่อ API ล้มเหลว และอ่านข้อมูลพรรคโดยไม่รองรับ `tag` ที่หาไม่พบ จึงยังมีกรณี error ที่ต้องแก้ก่อนพึ่งพาการแสดงผลจริง
 - ภาพพรรค โลโก้ ฟอนต์ และลิงก์สื่อบางส่วนพึ่งพาบริการภายนอก ส่วน fallback `/sapa.png` ไม่มีไฟล์ดังกล่าวอยู่ใน repository
 
 รายการนี้เป็นบันทึกสภาพโค้ดเพื่อช่วยติดตั้งและพัฒนาต่อ ไม่ใช่ผลการทดสอบ Firebase หรือระบบ production

@@ -1,11 +1,15 @@
 import { useState,useEffect } from "react";
-import { query, where, doc ,getDocs ,collection, updateDoc, increment, addDoc,getCountFromServer } from "firebase/firestore";
+import { query, where, getDocs, collection, addDoc, getCountFromServer } from "firebase/firestore";
 import { db } from "../data/firebase";
 import { useAuth } from "./Context";
 import { useNavigate } from "react-router-dom";
 import { Check,Lock,Timer } from "lucide-react"; 
 
 import Swal from "sweetalert2";
+
+const POLL_COLLECTION = 'poll';
+const DEBATE_START = Date.parse('2026-02-18T08:00:00+07:00');
+const DEBATE_END = Date.parse('2026-02-18T08:10:00+07:00');
 
 // Component สำหรับ Animated Counter
 function AnimatedCounter({ finalValue, duration = 1000 }) {
@@ -44,17 +48,13 @@ export default function Debate() {
     const [isDebateEnded, setIsDebateEnded] = useState(false);
     const [loading, setLoading] = useState(false);
     const [timeLeft, setTimeLeft] = useState("");
-    const [disk,setdisk] = useState("poll")
     const [parties, setParties] = useState([]);
 
-    const DebateDate = new Date('2026-02-18T08:00:00+07:00');
-    const DebateEndDate = new Date('2026-02-18T08:10:00+07:00');
-    
     const [description, setDescription] = useState("");
     const [sec, setSec] = useState("");
     const [detail, setDetail] = useState("");
 
-    // 1. ดึงข้อมูลพรรค และนับคะแนนจาก collection 'debate'
+    // 1. ดึงข้อมูลพรรค และนับคะแนนจาก collection 'poll'
     useEffect(() => {
         const fetchPartiesAndVotes = async () => {
             try {
@@ -64,9 +64,9 @@ export default function Debate() {
                     ...doc.data()
                 }));
 
-                // นับคะแนนสดๆ จาก collection 'debate' สำหรับแต่ละพรรค
+                // นับคะแนนสดๆ จาก collection 'poll' สำหรับแต่ละพรรค
                 const partiesWithLiveVotes = await Promise.all(partyList.map(async (party) => {
-                    const q = query(collection(db, disk), where("vote", "==", party.UID));
+                    const q = query(collection(db, POLL_COLLECTION), where("vote", "==", party.UID));
                     const countSnap = await getCountFromServer(q);
                     return { ...party, voteCount: countSnap.data().count };
                 }));
@@ -87,7 +87,7 @@ export default function Debate() {
             const cachedVote = localStorage.getItem('voted');
 
             try {
-                const q = query(collection(db, disk), where("uid", "==", user.uid));
+                const q = query(collection(db, POLL_COLLECTION), where("uid", "==", user.uid));
                 const queryDocs = await getDocs(q);
                 setIsVote(!queryDocs.empty || !!cachedVote);
             } catch (error) {
@@ -102,44 +102,32 @@ export default function Debate() {
     // 3. Timer Logic
     useEffect(() => {
         const timer = setInterval(() => {
-            const now = new Date();
-            const differenceEnd = DebateEndDate - now;
-            const differenceStart = DebateDate - now;
-            
-            // ตรวจสอบว่าถึงเวลาปิดการโหวตแล้ว (08:30)
-            if (differenceEnd <= 0) {
+            const now = Date.now();
+            if (now >= DEBATE_END) {
                 setIsDebateEnded(true);
                 setIsDebateDay(false);
                 clearInterval(timer);
-            } 
-            // ตรวจสอบว่าถึงเวลาเปิดการโหวต (08:00) แล้ว
-            else if (differenceStart <= 0 && !isDebateDay) {
-                setIsDebateDay(true);
-            } 
-            // แสดงเวลานับถอยหลังจนกว่าจะถึง 08:00
-            else if (differenceStart > 0) {
-                const days = Math.floor(differenceStart / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((differenceStart / (1000 * 60 * 60)) % 24);
-                const minutes = Math.floor((differenceStart / 1000 / 60) % 60);
-                const seconds = Math.floor((differenceStart / 1000) % 60);
-                setTimeLeft(`${days} วัน ${hours} ชม ${minutes} นาที ${seconds} วิ`);
-            } else if (differenceStart < 0 && differenceEnd > 0) {
-                const days = Math.floor(differenceEnd / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((differenceEnd / (1000 * 60 * 60)) % 24);
-                const minutes = Math.floor((differenceEnd / 1000 / 60) % 60);
-                const seconds = Math.floor((differenceEnd / 1000) % 60);
-                setTimeLeft(`${days} วัน ${hours} ชม ${minutes} นาที ${seconds} วิ`);
+                return;
             }
+
+            const isOpen = now >= DEBATE_START;
+            setIsDebateDay(isOpen);
+            const remaining = (isOpen ? DEBATE_END : DEBATE_START) - now;
+            const days = Math.floor(remaining / 86400000);
+            const hours = Math.floor((remaining / 3600000) % 24);
+            const minutes = Math.floor((remaining / 60000) % 60);
+            const seconds = Math.floor((remaining / 1000) % 60);
+            setTimeLeft(`${days} วัน ${hours} ชม ${minutes} นาที ${seconds} วิ`);
         }, 1000);
         return () => clearInterval(timer);
-    }, [isDebateDay]);
+    }, []);
 
-    // 4. ฟังก์ชันส่งผลโหวต (เน้นเขียนลงคอลเลกชัน debate)
+    // 4. ฟังก์ชันส่งผลโหวต (เน้นเขียนลงคอลเลกชัน poll)
     const voteDebate = async (PID) => {
         if (!user || isVote) return;
         setIsSending(true);
         try {
-            await addDoc(collection(db, disk), {
+            await addDoc(collection(db, POLL_COLLECTION), {
                 uid: user.uid,
                 vote: PID, // เก็บ ID ของพรรคที่เลือก
                 secondary: sec,
@@ -177,7 +165,7 @@ export default function Debate() {
         return <div className="p-10 text-center">กำลังโหลดข้อมูล...</div>;
     }
 
-    // แสดงผลลัพธ์เมื่อเลิกโหวตแล้ว (ถึง 08:30)
+    // แสดงผลลัพธ์เมื่อเลิกโหวตแล้ว (ถึง 08:10)
     if (isDebateEnded) {
         const totalVotes = parties?.reduce((sum, p) => sum + (p.voteCount || 0), 0) || 0;
 

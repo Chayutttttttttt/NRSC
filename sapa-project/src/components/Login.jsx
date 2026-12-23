@@ -1,3 +1,4 @@
+import { readPartyId, savePartyId } from "../utils/partySession";
 import { useState, useEffect } from "react";
 import { auth, db } from "../data/firebase.js";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
@@ -5,7 +6,7 @@ import { useNavigate } from "react-router-dom"; // 1. นำเข้า useNavi
 import { FaGoogle } from "react-icons/fa";
 import { IoLogIn, IoLogOut } from "react-icons/io5";
 import { doc, setDoc, query, where, limit, getDocs, collection } from "firebase/firestore";
-import { useAuth } from "./Context.jsx";
+import { useAuth } from "./Context.js";
 import Swal from "sweetalert2";
 import { VoteIcon } from "lucide-react";
 
@@ -115,10 +116,10 @@ export function PartyLogin() {
     const navigate = useNavigate();
 
     useEffect(() => {
-        const loggedIn = localStorage.getItem('isPartyLoggedIn');
-        const party = JSON.parse(localStorage.getItem('partyData'));
-        if (loggedIn && party) {
-            navigate(`/partyAdmin/${party.UID}`);
+        const id = readPartyId(localStorage);
+        if (id) {
+            savePartyId(localStorage, id);
+            navigate(`/partyAdmin/${id}`, { replace: true });
         }
     }, [navigate]);
 
@@ -136,8 +137,7 @@ export function PartyLogin() {
             if (!querySnapshot.empty) {
                 const party = querySnapshot.docs[0].data();
                 const partyId = querySnapshot.docs[0].id;
-                localStorage.setItem('isPartyLoggedIn', 'true');
-                localStorage.setItem('partyData', JSON.stringify({ ...party, id: partyId }));
+                savePartyId(localStorage, partyId);
 
                 Swal.fire({
                     title: 'สำเร็จ!',
